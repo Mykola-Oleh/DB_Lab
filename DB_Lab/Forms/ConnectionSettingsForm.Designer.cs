@@ -54,9 +54,13 @@ namespace DB_Lab.Forms
                 panel.Controls.Add(ctrl, 1, row);
             }
 
-            txtServer = new TextBox { Text = "localhost\\SQLEXPRESS" };
-            txtDatabase = new TextBox { Text = "KafedraLibrary" };
-            chkIntegrated = new CheckBox { Text = "Windows Auth", Checked = true };
+            var builder = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(DbHelper.ConnectionString);
+
+            txtServer = new TextBox { Text = builder.DataSource };
+            txtDatabase = new TextBox { Text = builder.InitialCatalog };
+            chkIntegrated = new CheckBox { Text = "Windows Auth", Checked = builder.IntegratedSecurity };
+            txtUser = new TextBox { Text = builder.UserID, Enabled = !builder.IntegratedSecurity };
+            txtPassword = new TextBox { Enabled = !builder.IntegratedSecurity, PasswordChar = '*' };
             txtUser = new TextBox { Enabled = false };
             txtPassword = new TextBox { Enabled = false, PasswordChar = '*' };
 

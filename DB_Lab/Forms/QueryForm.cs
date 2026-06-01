@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
-using DB_Lab.Database;
+﻿using DB_Lab.Database;
 
 namespace DB_Lab.Forms
 {
@@ -14,39 +7,51 @@ namespace DB_Lab.Forms
     {
         public static readonly QueryDefinition Q1_ByType = new(
             "Видання певного типу з авторами",
-            "Список видань обраного типу та їхніх авторів.\nПараметр: тип видання.",
+            "Список видань обраного типу та їх примірників.\nПараметр: тип видання.",
             new[] { new QueryParam("Тип видання", "type", QueryParamType.ComboBox,
-            "SELECT DISTINCT type FROM Publication ORDER BY type") },
-            @"SELECT p.publication_id AS [ID], p.title AS [Назва], p.type AS [Тип],
-                 a.full_name AS [Автор]
-          FROM Publication p
-          JOIN AuthorPublication ap ON ap.publication_id = p.publication_id
-          JOIN Author a             ON a.author_id        = ap.author_id
-          WHERE p.type = @type
-          ORDER BY p.title");
+                "SELECT DISTINCT type AS type FROM Publication ORDER BY type", "type", "type") },
+            @"SELECT p.publication_id AS [ID],
+                p.title AS [Назва],
+                p.type AS [Тип],
+                COUNT(c.copy_number) AS [Кількість примірників]
+            FROM Publication p
+            LEFT JOIN Copy c
+                ON c.publication_id = p.publication_id
+            WHERE p.type = @type
+            GROUP BY p.publication_id,
+                p.title,
+                p.type
+            ORDER BY p.title");
 
         public static readonly QueryDefinition Q2_ReadersByDate = new(
             "Читачі, які брали книги після дати",
-            "Читачі та видання, взяті після вказаної дати.\nПараметр: дата видачі (від).",
+            "Читачі які брали хоча б одне видання після заданої дати.\nПараметр: дата видачі (від).",
             new[] { new QueryParam("Дата видачі (від)", "issue_date", QueryParamType.Date) },
-            @"SELECT DISTINCT r.reader_id AS [ID], r.full_name AS [Читач],
-                 r.faculty AS [Факультет], p.title AS [Видання], u.issue_date AS [Дата видачі]
-          FROM Reader r
-          JOIN Usage u       ON u.reader_id      = r.reader_id
-          JOIN Publication p ON p.publication_id = u.publication_id
-          WHERE u.issue_date >= @issue_date
-          ORDER BY u.issue_date DESC");
+            @"SELECT DISTINCT
+                r.reader_id AS [ID],
+                r.full_name AS [Читач],
+                r.faculty AS [Факультет]
+            FROM Reader r
+            WHERE r.reader_id IN
+            (           
+                SELECT u.reader_id
+                FROM Usage u
+                WHERE u.issue_date >= @issue_date
+            )
+            ORDER BY r.full_name");
 
         public static readonly QueryDefinition Q3_CopiesByTitle = new(
             "Примірники за назвою видання",
-            "Пошук примірників за фрагментом назви видання.\nПараметр: ключове слово.",
+            "Пошук видання за фрагментом назви та кількість видач.\nПараметр: ключове слово.",
             new[] { new QueryParam("Ключове слово в назві", "keyword", QueryParamType.Text) },
-            @"SELECT c.publication_id AS [ID Вид.], p.title AS [Назва], p.type AS [Тип],
-                 c.copy_number AS [№ Прим.], c.status AS [Стан]
-          FROM Copy c
-          JOIN Publication p ON p.publication_id = c.publication_id
-          WHERE p.title LIKE '%' + @keyword + '%'
-          ORDER BY p.title, c.copy_number");
+            @"SELECT p.title AS [Назва],
+                COUNT(u.usage_id) AS [Кількість видач]
+            FROM Publication p
+            LEFT JOIN Usage u
+                ON u.publication_id = p.publication_id
+            WHERE p.title LIKE '%' + @keyword + '%'
+            GROUP BY p.title
+            ORDER BY [Кількість видач] DESC");
 
         public static readonly QueryDefinition Q4_LibrarianLoad = new(
             "Навантаження бібліотекаря за місяць",
@@ -54,27 +59,34 @@ namespace DB_Lab.Forms
             new[] {
             new QueryParam("Рік", "year", QueryParamType.Number),
             new QueryParam("Місяць (1-12)", "month", QueryParamType.Number) },
-            @"SELECT l.passport_number AS [Паспорт], l.full_name AS [Бібліотекар],
-                 COUNT(u.usage_id) AS [Кількість видач]
-          FROM Librarian l
-          LEFT JOIN Usage u ON u.librarian_passport = l.passport_number
-                            AND YEAR(u.issue_date)  = @year
-                            AND MONTH(u.issue_date) = @month
-          GROUP BY l.passport_number, l.full_name
-          ORDER BY [Кількість видач] DESC");
+            @"SELECT l.passport_number AS [Паспорт],
+                l.full_name AS [Бібліотекар],
+                COUNT(*) AS [Кількість видач]
+            FROM Librarian l
+            JOIN Usage u
+                ON u.librarian_passport = l.passport_number
+            WHERE YEAR(u.issue_date) = @year
+                AND MONTH(u.issue_date) = @month
+            GROUP BY l.passport_number,
+                l.full_name
+            ORDER BY COUNT(*) DESC");
 
         public static readonly QueryDefinition Q5_StudentsByCourse = new(
-            "Студенти певного курсу та їх активність",
+            "Студенти певного курсу які взяли хоча б одне видання",
             "Список студентів обраного курсу та кількість взятих ними книг.\nПараметр: курс.",
             new[] { new QueryParam("Курс (1-6)", "course", QueryParamType.Number) },
-            @"SELECT r.reader_id AS [ID], r.full_name AS [ПІБ], r.faculty AS [Факультет],
-                 s.group_name AS [Група], COUNT(u.usage_id) AS [Книг взяли]
-          FROM Reader r
-          JOIN Student s ON s.reader_id = r.reader_id
-          LEFT JOIN Usage u ON u.reader_id = r.reader_id
-          WHERE s.course = @course
-          GROUP BY r.reader_id, r.full_name, r.faculty, s.group_name
-          ORDER BY [Книг взяли] DESC");
+            @"SELECT r.reader_id AS [ID],
+                r.full_name AS [ПІБ],
+                COUNT(u.usage_id) AS [Кількість видач]
+            FROM Reader r
+            JOIN Student s
+                ON s.reader_id = r.reader_id
+            JOIN Usage u
+                ON u.reader_id = r.reader_id
+            WHERE s.course = @course
+            GROUP BY r.reader_id,
+                r.full_name
+            ORDER BY COUNT(u.usage_id) DESC");
 
         public static readonly QueryDefinition Q6_AuthorsByReader = new(
             "Автори, чиї книги брав читач",
@@ -82,35 +94,24 @@ namespace DB_Lab.Forms
             new[] { new QueryParam("ID читача", "reader_id", QueryParamType.ComboBox,
             "SELECT reader_id, full_name FROM Reader ORDER BY full_name",
             "full_name", "reader_id") },
-            @"SELECT DISTINCT a.author_id AS [ID], a.full_name AS [Автор], p.title AS [Видання]
-          FROM Author a
-          JOIN AuthorPublication ap ON ap.author_id     = a.author_id
-          JOIN Publication p        ON p.publication_id = ap.publication_id
-          JOIN Usage u              ON u.publication_id = p.publication_id
-          WHERE u.reader_id = @reader_id
-          ORDER BY a.full_name");
+            @"SELECT DISTINCT a.full_name AS [Автор]
+            FROM Author a
+            WHERE a.author_id IN
+            (
+                SELECT ap.author_id
+                FROM AuthorPublication ap
+                WHERE ap.publication_id IN
+                (
+                    SELECT u.publication_id
+                    FROM Usage u
+                    WHERE u.reader_id = @reader_id
+                )
+            )
+            ORDER BY a.full_name");
 
-        public static readonly QueryDefinition QM1_SameBooks = new(
-            "Читачі з точно тим самим набором видань",
-            "Множинне порівняння: читачі, які брали ТОЧНО такі ж видання, як вказаний читач.\nПараметр: ID читача.",
-            new[] { new QueryParam("ID читача", "reader_id", QueryParamType.ComboBox,
-            "SELECT reader_id, full_name FROM Reader ORDER BY full_name",
-            "full_name", "reader_id") },
-            @"SELECT r.reader_id AS [ID], r.full_name AS [Читач]
-          FROM Reader r
-          WHERE r.reader_id <> @reader_id
-            AND NOT EXISTS (
-                SELECT u2.publication_id FROM Usage u2 WHERE u2.reader_id = @reader_id
-                EXCEPT
-                SELECT u3.publication_id FROM Usage u3 WHERE u3.reader_id = r.reader_id)
-            AND NOT EXISTS (
-                SELECT u4.publication_id FROM Usage u4 WHERE u4.reader_id = r.reader_id
-                EXCEPT
-                SELECT u5.publication_id FROM Usage u5 WHERE u5.reader_id = @reader_id)");
-
-        public static readonly QueryDefinition QM2_AllTypes = new(
+        public static readonly QueryDefinition QM1_AllTypes = new(
             "Автори, що написали видання всіх типів",
-            "Множинне порівняння: автори, у яких є публікації кожного типу з наявних у бібліотеці.",
+            "Автори, у яких є публікації кожного типу",
             Array.Empty<QueryParam>(),
             @"SELECT a.author_id AS [ID], a.full_name AS [Автор]
           FROM Author a
@@ -120,9 +121,28 @@ namespace DB_Lab.Forms
               SELECT p3.type FROM Publication p3
               JOIN AuthorPublication ap2 ON ap2.publication_id=p3.publication_id
               WHERE ap2.author_id=a.author_id)");
+
+        public static readonly QueryDefinition QM2_SameBooks = new(
+            "Читачі з точно тим самим набором видань",
+            "Читачі, які брали ТОЧНО такі ж видання, що й обраний читач\n(не більше і не менше — повний збіг множини).",
+            new[] { new QueryParam("Читач", "reader_id", QueryParamType.ComboBox,
+                "SELECT reader_id, full_name FROM Reader ORDER BY full_name",
+                "full_name", "reader_id") },
+            @"SELECT r.reader_id AS [ID], r.full_name AS [Читач], r.faculty AS [Факультет]
+          FROM Reader r
+          WHERE r.reader_id <> @reader_id
+            AND NOT EXISTS (
+                SELECT u1.publication_id FROM Usage u1 WHERE u1.reader_id = @reader_id
+                EXCEPT
+                SELECT u2.publication_id FROM Usage u2 WHERE u2.reader_id = r.reader_id
+            )
+            AND NOT EXISTS (
+                SELECT u3.publication_id FROM Usage u3 WHERE u3.reader_id = r.reader_id
+                EXCEPT
+                SELECT u4.publication_id FROM Usage u4 WHERE u4.reader_id = @reader_id
+            )");
     }
 
-    // ── Моделі параметрів запиту ──────────────────────────────────────
     public enum QueryParamType { Text, Number, Date, ComboBox }
 
     public record QueryParam(string Label, string ParamName, QueryParamType ParamType,
@@ -131,7 +151,6 @@ namespace DB_Lab.Forms
     public record QueryDefinition(string Title, string Description,
         QueryParam[] Params, string Sql);
 
-    // ── Форма виконання запиту ────────────────────────────────────────
     public partial class QueryForm : Form
     {
         private readonly QueryDefinition _def;
@@ -149,7 +168,6 @@ namespace DB_Lab.Forms
 
         private void Build()
         {
-            // ── Опис ───────────────────────────────────────────────────
             var lblDesc = new Label
             {
                 Text = _def.Description,
@@ -160,7 +178,6 @@ namespace DB_Lab.Forms
                 Font = new Font("Segoe UI", 9.5f)
             };
 
-            // ── Панель параметрів ─────────────────────────────────────
             var paramPanel = new Panel { Dock = DockStyle.Top, Height = _def.Params.Length > 0 ? 48 : 0, BackColor = Color.FromArgb(245, 248, 252), Padding = new Padding(8, 8, 8, 0) };
             int x = 4;
             foreach (var p in _def.Params)
@@ -245,7 +262,6 @@ namespace DB_Lab.Forms
             Controls.Add(lblDesc);
             Controls.Add(btnBack);
 
-            // Якщо параметрів немає — одразу виконати
             if (_def.Params.Length == 0) RunQuery(null, EventArgs.Empty);
         }
 
@@ -264,6 +280,14 @@ namespace DB_Lab.Forms
                         TextBox txt => (object?)txt.Text,
                         _ => null
                     };
+
+                    if (ctrl is ComboBox && value == null)
+                    {
+                        MessageBox.Show($"Будь ласка, оберіть значення для параметра '{param.ParamName}'",
+                            "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+
                     sqlParams.Add(("@" + param.ParamName, value));
                 }
                 var dt = DbHelper.ExecuteQuery(_def.Sql, sqlParams.ToArray());

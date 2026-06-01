@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
-using DB_Lab.Database;
+﻿using DB_Lab.Database;
 namespace DB_Lab.Forms
 {
     public partial class ConnectionSettingsForm : Form
@@ -23,8 +16,6 @@ namespace DB_Lab.Forms
         {
             InitializeComponent();
         }
-
-        
 
         private void ApplyConnectionString()
         {

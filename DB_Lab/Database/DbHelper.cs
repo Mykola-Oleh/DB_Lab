@@ -1,18 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using Microsoft.Data.SqlClient;
 using System.Data;
-using System.Text;
-using Microsoft.Data.SqlClient;
 
 namespace DB_Lab.Database
 {
     public static class DbHelper
     {
-
         private static string _connectionString =
-    "Server=localhost,1433;Database=LibraryDB;" +
-    "User Id=sa;Password=Admin@12345;" +
-    "TrustServerCertificate=True;Encrypt=False;";
+            "Server=localhost,1433;Database=LibraryDB;" +
+            "User Id=sa;Password=Admin@12345;" +
+            "TrustServerCertificate=True;Encrypt=False;";
 
         public static string ConnectionString
         {
@@ -22,9 +18,7 @@ namespace DB_Lab.Database
 
         public static SqlConnection GetConnection()
         {
-            var conn = new SqlConnection(_connectionString);
-            conn.Open();
-            return conn;
+            return new SqlConnection(_connectionString);
         }
 
         public static bool TestConnection(out string errorMessage)
@@ -32,6 +26,7 @@ namespace DB_Lab.Database
             try
             {
                 using var conn = GetConnection();
+                conn.Open();
                 errorMessage = string.Empty;
                 return true;
             }
@@ -41,7 +36,6 @@ namespace DB_Lab.Database
                 return false;
             }
         }
-
 
         public static DataTable ExecuteQuery(string sql,
             params (string name, object? value)[] parameters)
@@ -64,6 +58,7 @@ namespace DB_Lab.Database
             using var cmd = new SqlCommand(sql, conn);
             foreach (var (name, value) in parameters)
                 cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
+            conn.Open();
             return cmd.ExecuteNonQuery();
         }
 
@@ -74,6 +69,8 @@ namespace DB_Lab.Database
             using var cmd = new SqlCommand(sql, conn);
             foreach (var (name, value) in parameters)
                 cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
+
+            conn.Open();
             return cmd.ExecuteScalar();
         }
     }

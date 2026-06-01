@@ -29,27 +29,25 @@
         private void InitializeComponent()
         {
             Text = "Кафедральна Бібліотека — Головне Меню";
-            Size = new Size(700, 560);
+            Size = new Size(720, 580);
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(700, 560);
+            MinimumSize = new Size(720, 500);
             BackColor = Color.FromArgb(245, 248, 252);
 
-            // ── Заголовок ──────────────────────────────────────────────
             var lblTitle = new Label
             {
                 Text = "📚 Кафедральна Бібліотека",
-                Font = new Font("Segoe UI", 18, FontStyle.Bold),
+                Font = new Font("Segoe UI", 17, FontStyle.Bold),
                 ForeColor = Color.FromArgb(30, 80, 140),
                 Dock = DockStyle.Top,
-                Height = 60,
+                Height = 58,
                 TextAlign = ContentAlignment.MiddleCenter
             };
 
-            // ── Головна панель із трьома колонками ────────────────────
             var mainPanel = new TableLayoutPanel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(16),
+                Padding = new Padding(14),
                 ColumnCount = 3,
                 RowCount = 1,
             };
@@ -57,21 +55,19 @@
             mainPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3f));
             mainPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3f));
 
-            mainPanel.Controls.Add(BuildFormsPanel(), 0, 0);
-            mainPanel.Controls.Add(BuildQueriesPanel(), 1, 0);
-            mainPanel.Controls.Add(BuildReportsPanel(), 2, 0);
+            mainPanel.Controls.Add(BuildFormsPanel(), 0, 1);
+            mainPanel.Controls.Add(BuildQueriesPanel(), 2,1 );
 
-            // ── Нижня панель ──────────────────────────────────────────
-            var bottomPanel = new Panel { Dock = DockStyle.Bottom, Height = 40, BackColor = Color.FromArgb(220, 230, 245) };
-            var btnSettings = new Button
+            var bottomPanel = new Panel { Dock = DockStyle.Bottom, Height = 38, BackColor = Color.FromArgb(220, 230, 245) };
+            var btnConn = new Button
             {
                 Text = "⚙ Підключення до БД",
                 FlatStyle = FlatStyle.Flat,
-                Location = new Point(8, 8),
+                Location = new Point(8, 6),
                 Size = new Size(180, 26)
             };
-            btnSettings.Click += (s, e) => new ConnectionSettingsForm().ShowDialog();
-            bottomPanel.Controls.Add(btnSettings);
+            btnConn.Click += (s, e) => new ConnectionSettingsForm().ShowDialog();
+            bottomPanel.Controls.Add(btnConn);
 
             Controls.Add(mainPanel);
             Controls.Add(lblTitle);

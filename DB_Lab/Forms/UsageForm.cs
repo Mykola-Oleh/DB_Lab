@@ -1,11 +1,5 @@
 ﻿using DB_Lab.Database;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
 
 namespace DB_Lab.Forms
 {
@@ -63,7 +57,6 @@ namespace DB_Lab.Forms
         }
     }
 
-    // ── Діалог редагування Користування ──────────────────────────────
     public class UsageEditDialog : Form
     {
         private int? _id;
@@ -97,7 +90,6 @@ namespace DB_Lab.Forms
 
             txtId = new TextBox { Enabled = _id == null };
 
-            // Примірник — ComboBox з назвою видання + номером
             cmbCopy = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, DropDownWidth = 400 };
             var copies = DbHelper.ExecuteQuery(
                 "SELECT CAST(c.publication_id AS VARCHAR) + '_' + CAST(c.copy_number AS VARCHAR) AS id_key, " +
@@ -107,12 +99,10 @@ namespace DB_Lab.Forms
             cmbCopy.DisplayMember = "display";
             cmbCopy.ValueMember = "id_key";
 
-            // Читач
             cmbReader = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             var readers = DbHelper.ExecuteQuery("SELECT reader_id, full_name FROM Reader ORDER BY full_name");
             cmbReader.DataSource = readers; cmbReader.DisplayMember = "full_name"; cmbReader.ValueMember = "reader_id";
 
-            // Бібліотекар
             cmbLibrarian = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             var libs = DbHelper.ExecuteQuery("SELECT passport_number, full_name FROM Librarian ORDER BY full_name");
             cmbLibrarian.DataSource = libs; cmbLibrarian.DisplayMember = "full_name"; cmbLibrarian.ValueMember = "passport_number";

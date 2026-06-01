@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
-using DB_Lab.Database;
+﻿using DB_Lab.Database;
 
 namespace DB_Lab.Forms
 {
@@ -79,7 +72,8 @@ namespace DB_Lab.Forms
             }
 
             var ok = new Button { Text = "Зберегти", DialogResult = DialogResult.OK };
-            ok.Click += (s, e) => {
+            ok.Click += (s, e) =>
+            {
                 try
                 {
                     if (_passport == null)
@@ -94,7 +88,6 @@ namespace DB_Lab.Forms
         }
     }
 
-    // ── Форма Облікових записів ───────────────────────────────────────
     public class AccountForm : CrudForm
     {
         public AccountForm() : base("Account", "Облікові записи") { }
@@ -153,9 +146,7 @@ namespace DB_Lab.Forms
             txtLogin = new TextBox();
             txtPassword = new TextBox { PasswordChar = '*' };
 
-            // Бібліотекар — вибір зі списку (FK!)
             cmbLibrarian = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            // Показуємо тільки тих бібліотекарів, у кого ще немає облікового запису
             string libSql = id == null
                 ? "SELECT passport_number, full_name FROM Librarian WHERE passport_number NOT IN (SELECT librarian_passport FROM Account) ORDER BY full_name"
                 : "SELECT passport_number, full_name FROM Librarian ORDER BY full_name";
@@ -187,7 +178,8 @@ namespace DB_Lab.Forms
             }
 
             var ok = new Button { Text = "Зберегти", DialogResult = DialogResult.OK };
-            ok.Click += (s, e) => {
+            ok.Click += (s, e) =>
+            {
                 try
                 {
                     string pass = cmbLibrarian.SelectedValue?.ToString() ?? "";
@@ -205,7 +197,6 @@ namespace DB_Lab.Forms
         }
     }
 
-    // ── Форма Примірників (самостійна) ───────────────────────────────
     public class CopyForm : CrudForm
     {
         public CopyForm() : base("Copy", "Примірники") { }
@@ -221,7 +212,6 @@ namespace DB_Lab.Forms
 
         protected override void OnAdd()
         {
-            // Вибрати видання зі списку
             var pubs = DbHelper.ExecuteQuery("SELECT publication_id, title FROM Publication ORDER BY title");
             if (pubs.Rows.Count == 0) { MessageBox.Show("Спочатку додайте видання."); return; }
             using var f = new Form { Text = "Вибір видання", Size = new Size(400, 160), StartPosition = FormStartPosition.CenterParent };

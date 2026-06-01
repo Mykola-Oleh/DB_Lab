@@ -10,5 +10,10 @@
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.1" />
 	</ItemGroup>
+	<ItemGroup>
+	  <EmbeddedResource Update="Forms\PublicationForm.resx">
+	    <Generator></Generator>
+	  </EmbeddedResource>
+	</ItemGroup>
 
 </Project>

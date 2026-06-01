@@ -1,11 +1,4 @@
 ﻿using DB_Lab.Database;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
 
 namespace DB_Lab.Forms
 {
@@ -76,7 +69,6 @@ namespace DB_Lab.Forms
             return val == null || val == DBNull.Value ? null : Convert.ToInt32(val);
         }
 
-        // ── CRUD Видання ─────────────────────────────────────────────
         private void AddPublication()
         {
             using var dlg = new PublicationEditDialog(null);
@@ -86,7 +78,7 @@ namespace DB_Lab.Forms
         private void EditPublication()
         {
             var id = GetSelectedPublicationId();
-            if (id == null) { MessageBox.Show("Виберіть видання."); return; }
+            if (id == null) { MessageBox.Show("Виберіть видання.", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             using var dlg = new PublicationEditDialog(id);
             if (dlg.ShowDialog() == DialogResult.OK) LoadPublications();
         }
@@ -94,7 +86,7 @@ namespace DB_Lab.Forms
         private void DeletePublication()
         {
             var id = GetSelectedPublicationId();
-            if (id == null) { MessageBox.Show("Виберіть видання."); return; }
+            if (id == null) { MessageBox.Show("Виберіть видання.", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             if (MessageBox.Show("Видалити це видання та всі його примірники?", "Підтвердження",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             try
@@ -105,11 +97,10 @@ namespace DB_Lab.Forms
             catch (Exception ex) { MessageBox.Show(ex.Message, "Помилка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
-        // ── CRUD Примірників ─────────────────────────────────────────
         private void AddCopy()
         {
             var pubId = GetSelectedPublicationId();
-            if (pubId == null) { MessageBox.Show("Спочатку виберіть видання."); return; }
+            if (pubId == null) { MessageBox.Show("Спочатку виберіть видання у таблиці ліворуч.", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
             using var dlg = new CopyEditDialog(pubId.Value, null);
             if (dlg.ShowDialog() == DialogResult.OK) LoadSubForms();
         }
@@ -130,31 +121,69 @@ namespace DB_Lab.Forms
             catch (Exception ex) { MessageBox.Show(ex.Message, "Помилка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
-        // ── CRUD Авторів видання ──────────────────────────────────────
         private void AddAuthorToPublication()
         {
             var pubId = GetSelectedPublicationId();
-            if (pubId == null) return;
-            // Вибрати автора зі списку
+            if (pubId == null)
+            {
+                MessageBox.Show("Будь ласка, виберіть видання у таблиці ліворуч перед тим, як додавати автора!",
+                    "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             var authors = DbHelper.ExecuteQuery(
                 "SELECT a.author_id, a.full_name FROM Author a " +
                 "WHERE a.author_id NOT IN (SELECT author_id FROM AuthorPublication WHERE publication_id=@p) ORDER BY a.full_name",
                 ("@p", pubId));
-            if (authors.Rows.Count == 0) { MessageBox.Show("Немає авторів для додавання."); return; }
 
-            using var dlg = new Form { Text = "Вибір автора", Size = new Size(360, 180), StartPosition = FormStartPosition.CenterParent };
-            var cmb = new ComboBox { DataSource = authors, DisplayMember = "full_name", ValueMember = "author_id", Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList };
-            var ok = new Button { Text = "Додати", DialogResult = DialogResult.OK, Dock = DockStyle.Bottom };
+            if (authors.Rows.Count == 0)
+            {
+                MessageBox.Show("Усі існуючі в базі автори вже прив'язані до цього видання.", "Повідомлення", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var dlg = new Form
+            {
+                Text = "Вибір автора",
+                Size = new Size(360, 180),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false
+            };
+
+            var cmb = new ComboBox
+            {
+                DataSource = authors,
+                DisplayMember = "full_name",
+                ValueMember = "author_id",
+                Dock = DockStyle.Top,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+
+            var ok = new Button { Text = "Додати автора", DialogResult = DialogResult.OK, Dock = DockStyle.Bottom, Height = 35 };
             dlg.Controls.AddRange(new Control[] { cmb, ok });
             dlg.AcceptButton = ok;
-            if (dlg.ShowDialog() != DialogResult.OK) return;
-            try
+
+            if (dlg.ShowDialog() == DialogResult.OK && cmb.SelectedValue != null)
             {
-                DbHelper.ExecuteNonQuery("INSERT INTO AuthorPublication(author_id,publication_id) VALUES(@a,@p)",
-                    ("@a", cmb.SelectedValue), ("@p", pubId));
-                LoadSubForms();
+                try
+                {
+                    int authorId = Convert.ToInt32(cmb.SelectedValue);
+
+                    DbHelper.ExecuteNonQuery(
+                        "INSERT INTO AuthorPublication(author_id, publication_id) VALUES(@authorId, @pubId)",
+                        ("@authorId", authorId),
+                        ("@pubId", pubId.Value)
+                    );
+
+                    LoadSubForms();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Не вдалося зберегти автора в базі даних:\n{ex.Message}", "Помилка бази даних", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Помилка", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
         private void DeleteAuthorFromPublication()
@@ -162,6 +191,10 @@ namespace DB_Lab.Forms
             var pubId = GetSelectedPublicationId();
             if (pubId == null || gridAuthors.SelectedRows.Count == 0) return;
             var authorId = Convert.ToInt32(gridAuthors.SelectedRows[0].Cells["ID"].Value);
+
+            if (MessageBox.Show("Ви впевнені, що хочете видалити цього автора зі списку творців видання?", "Підтвердження",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+
             try
             {
                 DbHelper.ExecuteNonQuery("DELETE FROM AuthorPublication WHERE author_id=@a AND publication_id=@p",
@@ -172,7 +205,6 @@ namespace DB_Lab.Forms
         }
     }
 
-    // ── Діалог редагування Видання ────────────────────────────────────
     public class PublicationEditDialog : Form
     {
         private int? _id;
@@ -233,9 +265,11 @@ namespace DB_Lab.Forms
 
         private void Save(object? s, EventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(txtTitle.Text) || cmbType.SelectedIndex < 0)
+            if (string.IsNullOrWhiteSpace(txtTitle.Text) || cmbType.SelectedIndex < 0 || (_id == null && string.IsNullOrWhiteSpace(txtId.Text)))
             {
-                MessageBox.Show("Заповніть обов'язкові поля.", "Увага"); DialogResult = DialogResult.None; return;
+                MessageBox.Show("Заповніть усі обов'язкові поля, включаючи унікальний ID.", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                DialogResult = DialogResult.None;
+                return;
             }
             try
             {
@@ -300,7 +334,12 @@ namespace DB_Lab.Forms
 
         private void Save(object? s, EventArgs e)
         {
-            if (cmbStatus.SelectedIndex < 0) { MessageBox.Show("Виберіть стан."); DialogResult = DialogResult.None; return; }
+            if (cmbStatus.SelectedIndex < 0 || (string.IsNullOrWhiteSpace(txtNum.Text) && _copyNum == null))
+            {
+                MessageBox.Show("Виберіть стан та вкажіть номер примірника.", "Увага", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                DialogResult = DialogResult.None;
+                return;
+            }
             try
             {
                 if (_copyNum == null)

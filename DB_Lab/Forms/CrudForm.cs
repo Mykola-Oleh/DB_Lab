@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
-using DB_Lab.Database;
+﻿using DB_Lab.Database;
 
 namespace DB_Lab.Forms
 {
@@ -17,7 +10,6 @@ namespace DB_Lab.Forms
         protected string TableName;
         protected string FormTitle;
 
-        // Кнопки
         protected Button btnAdd = null!;
         protected Button btnEdit = null!;
         protected Button btnDelete = null!;
@@ -32,9 +24,6 @@ namespace DB_Lab.Forms
             LoadData();
         }
 
-        
-
-        // ── Завантаження даних ────────────────────────────────────────
         protected virtual void LoadData()
         {
             try
@@ -48,13 +37,10 @@ namespace DB_Lab.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
-
-        // ── Перевизначайте у підкласах ────────────────────────────────
         protected virtual void OnAdd() { }
         protected virtual void OnEdit() { }
         protected virtual void OnDelete() { }
 
-        // ── Допоміжні ─────────────────────────────────────────────────
         protected Button MakeButton(string text, Color backColor, int width = 120)
         {
             return new Button

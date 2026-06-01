@@ -1,11 +1,4 @@
 ﻿using DB_Lab.Database;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
-using System.Windows.Forms;
 
 namespace DB_Lab.Forms
 {
@@ -62,7 +55,6 @@ namespace DB_Lab.Forms
         }
     }
 
-    // ── Діалог редагування Читача ─────────────────────────────────────
     public class ReaderEditDialog : Form
     {
         private int? _id;
@@ -110,12 +102,10 @@ namespace DB_Lab.Forms
             Row("Факультет:", txtFaculty);
             Row("Кафедра:", txtDept);
 
-            // Перемикач типу
             var typePanel = new FlowLayoutPanel();
             typePanel.Controls.AddRange(new Control[] { rbStudent, rbTeacher });
             Row("Тип:", typePanel);
 
-            // Студентська панель
             studentPanel = new Panel(); studentPanel.Dock = DockStyle.Fill;
             var sl = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
             sl.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
@@ -128,7 +118,6 @@ namespace DB_Lab.Forms
             layout.SetColumnSpan(studentPanel, 2);
             layout.Controls.Add(studentPanel);
 
-            // Викладацька панель
             teacherPanel = new Panel { Visible = false }; teacherPanel.Dock = DockStyle.Fill;
             var tl = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
             tl.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 110));
@@ -194,7 +183,6 @@ namespace DB_Lab.Forms
                         "UPDATE Reader SET full_name=@n,faculty=@f,department=@d WHERE reader_id=@id",
                         ("@n", txtName.Text), ("@f", txtFaculty.Text), ("@d", txtDept.Text), ("@id", id));
 
-                // Підтип
                 if (rbStudent.Checked)
                 {
                     DbHelper.ExecuteNonQuery("DELETE FROM Teacher WHERE reader_id=@id", ("@id", id));

@@ -33,7 +33,6 @@
             StartPosition = FormStartPosition.CenterScreen;
             MinimumSize = new Size(700, 400);
 
-            // ── Верхня панель з кнопками ──────────────────────────────
             topPanel = new Panel { Dock = DockStyle.Top, Height = 48, BackColor = Color.FromArgb(240, 244, 250) };
 
             btnAdd = MakeButton("➕ Додати", Color.FromArgb(46, 139, 87));
@@ -59,7 +58,6 @@
             btnRefresh.Click += (s, e) => LoadData();
             btnBack.Click += (s, e) => this.Close();
 
-            // ── DataGridView ──────────────────────────────────────────
             grid = new DataGridView
             {
                 Dock = DockStyle.Fill,

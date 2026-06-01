@@ -32,7 +32,6 @@
             Size = new Size(1000, 620);
             StartPosition = FormStartPosition.CenterScreen;
 
-            // ── Кнопки ───────────────────────────────────────────────
             var topPanel = new Panel { Dock = DockStyle.Top, Height = 48, BackColor = Color.FromArgb(240, 244, 250) };
 
             Button Btn(string t, Color c) => new Button
@@ -64,10 +63,8 @@
             topPanel.Controls.Add(btnBack);
             btnBack.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
-            // ── Ліва частина: список видань ──────────────────────────
             gridPub = MakeGrid();
 
-            // ── Права частина: дві вкладені підформи ────────────────
             var rightPanel = new Panel { Dock = DockStyle.Right, Width = 400 };
 
             var lblCopy = new Label
@@ -100,7 +97,6 @@
             var authBtnPanel = new FlowLayoutPanel { Height = 36, Dock = DockStyle.None };
             authBtnPanel.Controls.AddRange(new Control[] { btnAddAuthor, btnDelAuthor });
 
-            // Layout right panel
             var rightLayout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 6, ColumnCount = 1 };
             rightLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
             rightLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 180));
@@ -120,7 +116,6 @@
             Controls.Add(rightPanel);
             Controls.Add(topPanel);
 
-            // ── Події ─────────────────────────────────────────────────
             btnAdd.Click += (s, e) => AddPublication();
             btnEdit.Click += (s, e) => EditPublication();
             btnDelete.Click += (s, e) => DeletePublication();
